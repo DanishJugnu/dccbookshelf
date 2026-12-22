@@ -4355,5 +4355,19 @@
     "size": 366166,
     "uploadedAt": "2026-12-21T12:48:59.419Z",
     "visibleFrom": "2026-12-21T12:48:59.419Z"
+  },
+  {
+    "id": "1797941968937",
+    "title": "22 Dec",
+    "className": "Class Notes",
+    "board": "",
+    "subject": "CN",
+    "note": "CN",
+    "filename": "22 Dec.pdf",
+    "path": "files/1797941968937-22_Dec.pdf",
+    "rawUrl": "https://raw.githubusercontent.com/DanishJugnu/dccbookshelf/main/files/1797941968937-22_Dec.pdf",
+    "size": 894234,
+    "uploadedAt": "2026-12-22T12:19:32.191Z",
+    "visibleFrom": "2026-12-22T12:19:32.191Z"
   }
 ]
