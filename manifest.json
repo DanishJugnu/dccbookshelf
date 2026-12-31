@@ -4456,6 +4456,7 @@
     "size": 35924,
     "uploadedAt": "2026-12-31T23:05:52.611Z",
     "visibleFrom": "2026-12-31T23:05:52.611Z",
-    "pending": true
+    "pending": true,
+    "convertError": "Calling `PageObject.replace_contents()` for pages not assigned to a writer is deprecated and has been removed in pypdf 7.0.0. Attach the page to the writer first or use `PdfWriter("
   }
 ]
