@@ -1,0 +1,175 @@
+# Save this file in your repo as:  .github/workflows/convert-office.yml
+#
+# What it does
+#   1. Runs when something under files/ (or manifest.json) is pushed.
+#   2. Looks in manifest.json for entries marked  "pending": true  whose file is .doc/.docx/.ppt/.pptx
+#      (the admin page sets that flag when you upload an Office file).
+#   3. Converts each one with LibreOffice (metric-compatible Microsoft fonts + Devanagari fonts installed),
+#      stamps a small "Decent Coaching Classes" footer on every page, saves the PDF in files/,
+#      deletes the Office original, and updates the manifest entry to point at the PDF.
+#   4. Commits back to main with [skip ci] so it never loops.
+#
+# Files converted earlier (before this workflow existed) have no "pending" flag and are left untouched.
+
+name: Convert Office files to branded PDF
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'files/**'
+      - 'manifest.json'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+# one run at a time so two conversions never fight over manifest.json
+concurrency:
+  group: convert-office
+  cancel-in-progress: false
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: ${{ !contains(github.event.head_commit.message, '[skip ci]') }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Find pending Office files
+        id: scan
+        run: |
+          python3 - <<'PY'
+          import json, os
+          EXT = ('.doc', '.docx', '.ppt', '.pptx')
+          try:
+              manifest = json.load(open('manifest.json', encoding='utf-8'))
+          except Exception:
+              manifest = []
+          pending = [
+              {'id': e.get('id'), 'path': e['path']}
+              for e in manifest
+              if e.get('pending') and not e.get('convertError')
+              and str(e.get('path', '')).lower().endswith(EXT) and os.path.exists(e['path'])
+          ]
+          json.dump(pending, open('/tmp/pending.json', 'w'))
+          print('pending Office files:', pending)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              out.write(f'count={len(pending)}\n')
+          PY
+
+      - name: Install LibreOffice, fonts and PDF tools
+        if: steps.scan.outputs.count != '0'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            libreoffice-core libreoffice-writer libreoffice-impress libreoffice-math \
+            fonts-liberation fonts-crosextra-carlito fonts-crosextra-caladea \
+            fonts-noto-core fonts-deva fontconfig
+          sudo fc-cache -f
+          pip install --quiet pypdf reportlab
+
+      - name: Convert to PDF and add footer
+        if: steps.scan.outputs.count != '0'
+        run: |
+          python3 - <<'PY'
+          import io, json, os, subprocess
+          from pypdf import PdfReader, PdfWriter
+          from reportlab.pdfgen import canvas
+
+          FOOTER = 'Decent Coaching Classes'
+          os.makedirs('/tmp/conv', exist_ok=True)
+          os.makedirs('/tmp/out', exist_ok=True)
+
+          def brand(src, dst):
+              reader, writer = PdfReader(src), PdfWriter()
+              for page in reader.pages:
+                  w, h = float(page.mediabox.width), float(page.mediabox.height)
+                  buf = io.BytesIO()
+                  c = canvas.Canvas(buf, pagesize=(w, h))
+                  c.setFont('Helvetica', 7.5)
+                  c.setFillGray(0.45)
+                  c.drawCentredString(w / 2, 9, FOOTER)      # very bottom edge, below normal page margins
+                  c.save()
+                  buf.seek(0)
+                  page.merge_page(PdfReader(buf).pages[0])
+                  writer.add_page(page)
+              with open(dst, 'wb') as fh:
+                  writer.write(fh)
+
+          ok, fail = [], []
+          for item in json.load(open('/tmp/pending.json')):
+              src = item['path']
+              base = os.path.splitext(os.path.basename(src))[0]
+              try:
+                  subprocess.run(
+                      ['timeout', '420', 'soffice', '-env:UserInstallation=file:///tmp/lo', '--headless',
+                       '--norestore', '--convert-to', 'pdf', '--outdir', '/tmp/conv', src],
+                      check=True, capture_output=True, text=True)
+                  produced = f'/tmp/conv/{base}.pdf'
+                  if not os.path.exists(produced):
+                      raise RuntimeError('LibreOffice produced no PDF')
+                  brand(produced, f'/tmp/out/{base}.pdf')
+                  ok.append({'id': item['id'], 'src': src, 'pdf': f'{base}.pdf'})
+                  print('converted', src)
+              except Exception as e:
+                  msg = (getattr(e, 'stderr', None) or str(e)).strip().splitlines()
+                  fail.append({'id': item['id'], 'src': src, 'error': (msg[-1] if msg else 'unknown error')[:180]})
+                  print('FAILED', src, e)
+          json.dump({'ok': ok, 'fail': fail}, open('/tmp/results.json', 'w'))
+          PY
+
+      - name: Commit PDFs and update manifest.json
+        if: steps.scan.outputs.count != '0'
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4 5; do
+            # start from the newest main each attempt (the admin page may have committed meanwhile)
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            python3 - <<'PY'
+          import json, os, shutil, subprocess
+          res = json.load(open('/tmp/results.json'))
+          repo = os.environ['GITHUB_REPOSITORY']
+          manifest = json.load(open('manifest.json', encoding='utf-8'))
+          find = lambda r: next((e for e in manifest if e.get('id') == r['id'] and e.get('path') == r['src']), None)
+
+          for r in res['ok']:
+              e = find(r)
+              if not e or not os.path.exists(r['src']):
+                  continue                                   # entry or file was removed/replaced meanwhile
+              new_path = os.path.dirname(r['src']) + '/' + r['pdf']
+              shutil.copyfile('/tmp/out/' + r['pdf'], new_path)
+              subprocess.run(['git', 'rm', '-q', '-f', r['src']], check=True)
+              original = e.get('originalFileName') or e.get('filename') or os.path.basename(r['src'])
+              url = f'https://raw.githubusercontent.com/{repo}/main/{new_path}'
+              e.update(path=new_path, rawUrl=url, downloadUrl=url,
+                       filename=os.path.splitext(original)[0] + '.pdf',
+                       originalFileName=original, size=os.path.getsize(new_path))
+              e.pop('pending', None)
+              e.pop('convertError', None)
+
+          for r in res['fail']:
+              e = find(r)
+              if e:
+                  e['convertError'] = r['error']
+
+          with open('manifest.json', 'w', encoding='utf-8') as fh:
+              json.dump(manifest, fh, indent=2, ensure_ascii=False)
+          PY
+            git add -A files manifest.json
+            if git diff --cached --quiet; then echo "Nothing to commit"; break; fi
+            git commit -q -m "Convert Office files to branded PDF [skip ci]"
+            if git push -q origin HEAD:main; then echo "Pushed"; break; fi
+            echo "Push rejected, retrying ($i)…"; sleep $((i * 4))
+          done
+
+      - name: Ask GitHub Pages to rebuild
+        if: steps.scan.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" > /dev/null || echo "Pages rebuild request skipped"
