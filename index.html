@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Study Material — Decent Coaching Classes</title>
 <meta name="description" content="Worksheets, test papers, answer keys, PPTs and notes for Decent Coaching Classes students.">
-<meta name="theme-color" content="#4F5BD5">
+<meta name="theme-color" content="#2B2F6B">
 <script>
 (function(){try{var t=localStorage.getItem('dcc_theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(e){document.documentElement.setAttribute('data-theme','light')}})();
 </script>
@@ -16,7 +16,7 @@
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">
-      <div class="logo">DCC</div>
+      <div class="logo"><img src="logo.png" alt="DCC" onerror="var p=this.parentNode;p.className='logo txt';p.textContent='DCC'"></div>
       <div><div class="brand-t">Decent Coaching Classes</div><div class="brand-s">Study Material</div></div>
     </div>
     <button class="icon-btn theme-toggle" id="themeBtn" type="button" aria-label="Toggle dark / light mode">
@@ -87,13 +87,15 @@ const NEW_MS = 48 * 3600 * 1000;        // "NEW" badge window
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
 const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 const SUBJECT_ALIAS = { maths:'Mathematics', math:'Mathematics', mathematics:'Mathematics', cn:'Class Notes', 'class notes':'Class Notes' };
-const TYPE_HUE = { 'Worksheet':172, 'Test Paper':8, 'Answer Key':145, 'PPT':36, 'Notes':212, 'Other':262 };
+const TYPE_HUE = { 'Worksheet':'#0F8B8D', 'Test Paper':'#E8742C', 'Answer Key':'#1F9D55', 'PPT':'#D6457A', 'Notes':'#2F6FDE', 'Other':'#8E44AD' };
 const BUCKETS = ['Today','Yesterday','This Week','This Month','Earlier'];
 const $ = id => document.getElementById(id);
 
 const clean = s => String(s == null ? '' : s).replace(/[_-]+/g,' ').replace(/\s+/g,' ').trim();
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const hue = str => { let h = 0; for (const c of str) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+const PALETTE = ['#8E44AD','#0F8B8D','#2F6FDE','#D6457A','#E8742C'];   // Exam Portal subject colours
+const SUBJ_FIXED = { 'Mathematics':'#0F8B8D', 'Grammar':'#D6457A' };
+const hue = str => SUBJ_FIXED[str] || PALETTE[[...str].reduce((h,c) => (h * 31 + c.charCodeAt(0)) % 997, 0) % PALETTE.length];
 function fmtBytes(b){ if(!b) return ''; if(b<1024) return b+' B'; if(b<1048576) return Math.round(b/1024)+' KB'; return (b/1048576).toFixed(1)+' MB'; }
 function fmtDate(ms){ return new Date(ms).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}); }
 function fmtDateTime(ms){ return new Date(ms).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}); }
@@ -101,6 +103,7 @@ function toast(msg){ const t=document.createElement('div'); t.className='toast';
 const isNumClass = c => /^\d+$/.test(String(c||'').trim());
 const isGeneral = f => !isNumClass(f.className);              // "Class Notes", blank … are shown to everyone
 const classLabel = c => isNumClass(c) ? 'Class ' + c : clean(c);
+const showClass = f => f.className && (isNumClass(f.className) || clean(f.className).toLowerCase() !== String(f._subject || '').toLowerCase());
 
 function inferType(f){
   if (f.type && TYPE_HUE[f.type] !== undefined) return f.type;
@@ -229,13 +232,13 @@ function matches(f, withSearch){
 }
 
 /* =========================== Cards + lazy rendering =========================== */
-function pill(label, cls, h){ return `<span class="pill ${cls||''}"${h!=null?` style="--h:${h}"`:''}>${esc(label)}</span>`; }
+function pill(label, cls, h){ return `<span class="pill ${cls||''}"${h!=null?` style="--c:${h}"`:''}>${esc(label)}</span>`; }
 function cardHTML(f){
   const isNew = Date.now() - f._vf < NEW_MS && f._vf <= Date.now();
   const pills = [
     pill(f._type, 'type', TYPE_HUE[f._type]),
     f._subject ? pill(f._subject, 'dot', hue(f._subject)) : '',
-    f.className ? pill(classLabel(f.className), 'n') : '',
+    showClass(f) ? pill(classLabel(f.className), 'n') : '',
     f.board ? pill(f.board, 'n') : ''
   ].join('');
   return `<article class="card">
@@ -295,7 +298,7 @@ function renderSoon(){
   if (!items.length) { el.innerHTML = ''; return; }
   el.innerHTML = `<div class="soon"><div class="soon-h">⏳ Coming soon</div>${items.map(f => `
     <div class="soon-i"><div><div class="soon-t">${esc(f._title)}</div>
-      <div class="soon-m">${pill(f._type,'type',TYPE_HUE[f._type])}${f._subject ? pill(f._subject,'dot',hue(f._subject)) : ''}${f.className ? pill(classLabel(f.className),'n') : ''}<span>Goes live ${fmtDateTime(f._vf)}</span></div></div>
+      <div class="soon-m">${pill(f._type,'type',TYPE_HUE[f._type])}${f._subject ? pill(f._subject,'dot',hue(f._subject)) : ''}${showClass(f) ? pill(classLabel(f.className),'n') : ''}<span>Goes live ${fmtDateTime(f._vf)}</span></div></div>
       <div class="cd" data-t="${f._vf}"></div></div>`).join('')}</div>`;
   tick(); cdTimer = setInterval(tick, 1000);
 }
