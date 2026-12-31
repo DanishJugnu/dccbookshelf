@@ -2,486 +2,797 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Admin — Decent Coaching Classes</title>
+<meta name="theme-color" content="#4F5BD5">
+<script>
+(function(){try{var t=localStorage.getItem('dcc_theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(e){document.documentElement.setAttribute('data-theme','light')}})();
+</script>
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="app.webmanifest">
-<meta name="theme-color" content="#1B2A4A">
 </head>
-<body class="ruled">
+<body>
 
-<header class="masthead" style="padding-bottom:1.6rem;">
-  <div class="masthead-inner">
-    <p class="masthead-eyebrow">Decent Coaching Classes · Admin</p>
-    <h1 style="font-size:1.7rem;">Upload Desk</h1>
-    <p>Only for you. Tag a file and send it straight to the student page — or share a file into this app from anywhere on your phone.</p>
+<header class="topbar" style="padding-bottom:58px">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="logo">DCC</div>
+      <div><div class="brand-t">Upload Desk</div><div class="brand-s">Decent Coaching Classes · Admin</div></div>
+    </div>
+    <button class="icon-btn theme-toggle" id="themeBtn" type="button" aria-label="Toggle dark / light mode">
+      <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
   </div>
 </header>
 
-<div class="admin-wrap">
+<div class="wrap pull" style="max-width:660px">
 
-  <div class="panel" id="installHint" style="display:none;">
+  <div class="panel" id="installHint" hidden>
     <h2>Enable "Share to" uploads</h2>
-    <p class="hint" style="font-size:0.85rem; line-height:1.5;">
-      To share files into this app from your phone's share sheet (WhatsApp, Gallery, Files, etc.), open this page in Chrome, tap the menu (⋮), and choose <strong>"Add to Home screen."</strong> After that, "DCC Admin" will show up as a share destination anywhere on your phone. This is a one-time step.
-    </p>
+    <p class="hint" style="font-size:13px;margin:0">Open this page in Chrome → menu (⋮) → <b>Add to Home screen</b>. After that "DCC Admin" appears in your phone's Share menu (WhatsApp, Files, Gallery…). One-time step.</p>
   </div>
 
+  <!-- ===== one-time GitHub setup ===== -->
   <div class="panel" id="setupPanel">
     <h2>One-time setup</h2>
-    <div class="field">
-      <label for="ghOwner">GitHub username</label>
-      <input type="text" id="ghOwner" placeholder="name">
-    </div>
-    <div class="field">
-      <label for="ghRepo">Repository name</label>
-      <input type="text" id="ghRepo" placeholder="e.g. dcc-study-material">
-    </div>
-    <div class="field">
-      <label for="ghToken">GitHub personal access token</label>
-      <input type="password" id="ghToken" placeholder="ghp_...">
-      <p class="hint">Saved only in this browser on this device. See SETUP.md for how to generate one (fine-grained token, "Contents: Read and write" permission on this repo only).</p>
-    </div>
-    <button class="btn-primary" id="saveConfigBtn" type="button">Save setup</button>
-    <div class="status-line" id="configStatus"></div>
+    <div class="field"><label for="ghOwner">GitHub username</label><input type="text" id="ghOwner" placeholder="DanishJugnu"></div>
+    <div class="field"><label for="ghRepo">Repository name</label><input type="text" id="ghRepo" placeholder="dccbookshelf"></div>
+    <div class="field"><label for="ghToken">GitHub personal access token</label><input type="password" id="ghToken" placeholder="github_pat_…">
+      <p class="hint">Saved only in this browser. Fine-grained token for this repo only: <b>Contents: Read and write</b> (add <b>Actions: Read</b> if you want live workflow status).</p></div>
+    <button class="btn block" id="saveConfigBtn" type="button">Save setup</button>
+    <div class="status" id="configStatus"></div>
   </div>
 
-  <div class="panel" id="uploadPanel" style="display:none;">
-    <h2>Upload a file</h2>
-
-    <div class="file-drop" id="dropZone">
-      <input type="file" id="fileInput" accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png">
-      <p><strong>Tap to choose a file</strong><br>or share one into this app · PDF, Word, PPT, or image</p>
-      <p id="fileChosenName" style="margin-top:0.5rem;"></p>
+  <div id="main" hidden>
+    <div class="tabs" role="tablist">
+      <button class="tab active" id="tabUp" type="button" role="tab">Upload</button>
+      <button class="tab" id="tabMg" type="button" role="tab">Manage files</button>
     </div>
 
-    <div class="field" style="margin-top:1rem;">
-      <label for="titleInput">Title (shown to students)</label>
-      <input type="text" id="titleInput" placeholder="e.g. Linear Equations Test Paper">
-    </div>
-
-    <div class="field-row">
-      <div class="field">
-        <label for="classInput">Class</label>
-        <input type="text" id="classInput" placeholder="e.g. 10">
+    <!-- ===================== UPLOAD TAB ===================== -->
+    <div id="paneUp" class="stack">
+      <div class="panel" id="dropPanel">
+        <h2>Add files</h2>
+        <div class="drop" id="drop">
+          <input type="file" id="fileInput" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,image/*">
+          <p><strong>Tap to choose files</strong> — or drag &amp; drop, paste (Ctrl+V), or share into this app</p>
+          <p>PDF · Word · PowerPoint · photos. Word/PPT are converted to branded PDF automatically.</p>
+        </div>
+        <div id="queue"></div>
+        <div id="mergeBox" hidden>
+          <label class="check"><input type="checkbox" id="mergeChk" checked> <span id="mergeLbl">Combine photos into one PDF</span></label>
+          <div id="mergeFields">
+            <div class="two">
+              <div class="field"><label for="mergeTitle">PDF title</label><input type="text" id="mergeTitle"></div>
+              <div class="field"><label for="mergeType">Type</label><select id="mergeType" style="width:100%"></select></div>
+            </div>
+            <p class="hint" style="margin-top:-4px">Photos are merged in the order shown (use ↑ ↓ to reorder).</p>
+          </div>
+        </div>
       </div>
-      <div class="field">
-        <label for="boardInput">Board</label>
-        <select id="boardInput">
-          <option value="">—</option>
-          <option value="SSC">Maharashtra SSC</option>
-          <option value="CBSE">CBSE</option>
-          <option value="Other">Other</option>
-        </select>
+
+      <div class="panel">
+        <h2>Details <span class="count" style="font-weight:500">(kept after each upload)</span></h2>
+        <div class="two">
+          <div class="field"><label for="classInput">Class</label><input type="text" id="classInput" placeholder="e.g. 10" inputmode="numeric"></div>
+          <div class="field"><label for="boardInput">Board</label>
+            <select id="boardInput" style="width:100%"><option value="">—</option><option value="SSC">Maharashtra SSC</option><option value="CBSE">CBSE</option><option value="ICSE">ICSE</option><option value="Other">Other</option></select></div>
+        </div>
+        <div class="field"><label for="subjectInput">Subject</label><input type="text" id="subjectInput" placeholder="e.g. Mathematics"></div>
+        <div class="field"><label for="noteInput">Note (optional)</label><textarea id="noteInput" rows="2" placeholder="e.g. Chapters 1–2, 30 marks"></textarea></div>
+        <div class="field">
+          <span class="lbl">When should it go live?</span>
+          <div class="seg">
+            <label><input type="radio" name="when" id="whenNow" checked> Now</label>
+            <label><input type="radio" name="when" id="whenLater"> Schedule for later</label>
+          </div>
+          <input type="datetime-local" id="scheduleInput" hidden>
+          <p class="hint">Scheduled files stay hidden (students see a countdown) and are filed under their go-live date.</p>
+        </div>
+        <div class="row">
+          <button class="btn" id="uploadBtn" type="button" disabled style="flex:2">Upload</button>
+          <button class="btn ghost" id="clearAllBtn" type="button" style="flex:1">Clear all</button>
+        </div>
+        <div class="status" id="uploadStatus"></div>
+      </div>
+
+      <div class="panel" id="actPanel" hidden>
+        <h2>This session</h2>
+        <div id="actList"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Scheduled — not yet visible to students</h2>
+        <div id="schedList"></div>
+        <p class="hint" id="schedEmpty">Nothing scheduled right now.</p>
+      </div>
+
+      <p style="text-align:center"><button class="linkbtn" id="resetSetup" type="button" style="color:var(--muted)">Change GitHub setup</button></p>
+    </div>
+
+    <!-- ===================== MANAGE TAB ===================== -->
+    <div id="paneMg" class="stack" hidden>
+      <div class="panel">
+        <div class="row">
+          <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" id="mgSearch" placeholder="Search files…"></div>
+          <button class="btn ghost sm" id="mgReload" type="button">Reload</button>
+        </div>
+        <div class="bulk">
+          <label class="check" style="margin:0"><input type="checkbox" id="mgAll"> Select all shown</label>
+          <span class="sp" style="flex:1"></span>
+          <span class="count" id="mgCount"></span>
+          <button class="btn danger sm" id="mgDelSel" type="button" disabled>Delete selected</button>
+        </div>
+        <div class="status" id="mgStatus"></div>
+        <div id="mgList"></div>
+        <div id="mgSentinel" class="sentinel"></div>
+        <input type="file" id="replaceInput" hidden accept=".pdf,.doc,.docx,.ppt,.pptx,image/*">
       </div>
     </div>
-
-    <div class="field">
-      <label for="subjectInput">Subject</label>
-      <input type="text" id="subjectInput" placeholder="e.g. Mathematics">
-    </div>
-
-    <div class="field">
-      <label for="noteInput">Note (optional)</label>
-      <textarea id="noteInput" rows="2" placeholder="e.g. Chapters 1–2, 30 marks"></textarea>
-    </div>
-
-    <div class="field">
-      <label>When should this go live?</label>
-      <div style="display:flex; gap:1rem; margin-bottom:0.5rem;">
-        <label style="display:flex; align-items:center; gap:0.35rem; font-weight:400; font-size:0.88rem;">
-          <input type="radio" name="publishMode" value="now" id="publishNow" checked style="width:auto;"> Now
-        </label>
-        <label style="display:flex; align-items:center; gap:0.35rem; font-weight:400; font-size:0.88rem;">
-          <input type="radio" name="publishMode" value="later" id="publishLater" style="width:auto;"> Schedule for later
-        </label>
-      </div>
-      <input type="datetime-local" id="scheduleInput" style="display:none;">
-      <p class="hint">Scheduled files stay hidden from students until this date/time, then appear automatically — filed under that date, not today's date.</p>
-    </div>
-
-    <div style="display:flex; gap:0.6rem;">
-      <button class="btn-primary" id="uploadBtn" type="button" disabled>Upload</button>
-      <button class="btn-primary" id="clearAllBtn" type="button" style="background:var(--slate);">Clear all</button>
-    </div>
-    <div class="status-line" id="uploadStatus"></div>
   </div>
-
-  <div class="panel" id="recentPanel" style="display:none;">
-    <h2>Recently uploaded (this session)</h2>
-    <div id="recentList"></div>
-  </div>
-
-  <div class="panel" id="scheduledPanel" style="display:none;">
-    <h2>Scheduled — not yet visible to students</h2>
-    <div id="scheduledList"></div>
-    <p class="hint" id="scheduledEmpty">Nothing scheduled right now.</p>
-  </div>
-
-  <p style="text-align:center;"><a href="admin.html" onclick="resetSetup(); return false;" style="font-size:0.8rem; color:var(--slate);">Change GitHub setup</a></p>
 </div>
 
-<footer class="foot">Decent Coaching Classes · Admin Only, do not share this link</footer>
+<!-- edit modal -->
+<div class="modal" id="editModal" hidden style="align-items:center;justify-content:center">
+  <div class="mbox">
+    <h2>Edit details</h2>
+    <div class="field"><label for="eTitle">Title</label><input type="text" id="eTitle"></div>
+    <div class="two">
+      <div class="field"><label for="eClass">Class</label><input type="text" id="eClass"></div>
+      <div class="field"><label for="eBoard">Board</label><select id="eBoard" style="width:100%"><option value="">—</option><option>SSC</option><option>CBSE</option><option>ICSE</option><option>Other</option></select></div>
+    </div>
+    <div class="two">
+      <div class="field"><label for="eSubject">Subject</label><input type="text" id="eSubject"></div>
+      <div class="field"><label for="eType">Type</label><select id="eType" style="width:100%"></select></div>
+    </div>
+    <div class="field"><label for="eNote">Note</label><textarea id="eNote" rows="2"></textarea></div>
+    <div class="field"><label for="eWhen">Goes live (visibleFrom)</label><input type="datetime-local" id="eWhen"></div>
+    <div class="row"><button class="btn" id="eSave" type="button" style="flex:1">Save</button><button class="btn ghost" id="eCancel" type="button" style="flex:1">Cancel</button></div>
+    <div class="status" id="eStatus"></div>
+  </div>
+</div>
+
+<footer class="foot">Admin only — do not share this link</footer>
 
 <script>
+/* =========================== Helpers =========================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clean = s => String(s == null ? '' : s).replace(/[_-]+/g,' ').replace(/\s+/g,' ').trim();
+const stripExt = n => n.replace(/\.[^.\/]+$/, '');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const TYPES = ['Worksheet','Test Paper','Answer Key','PPT','Notes','Other'];
+const OFFICE = /\.(docx?|pptx?)$/i;
+const isImage = f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name);
+const fmtBytes = b => !b ? '' : b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b/1024) + ' KB' : (b/1048576).toFixed(1) + ' MB';
+const fmtWhen = iso => new Date(iso).toLocaleString('en-IN', { day:'numeric', month:'short', year:'numeric', hour:'numeric', minute:'2-digit' });
+const toLocalInput = iso => { const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,16); };
+function show(el, msg, kind){ el.textContent = msg; el.className = 'status show ' + kind; }
+function hide(el){ el.className = 'status'; }
+function fillTypes(sel, withAuto){ sel.innerHTML = (withAuto ? '<option value="">Auto</option>' : '<option value="">—</option>') + TYPES.map(t => `<option>${t}</option>`).join(''); }
+fillTypes($('mergeType'), false); fillTypes($('eType'), false);
+$('mergeType').value = 'Notes';
+
+$('themeBtn').addEventListener('click', () => {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem('dcc_theme', next); } catch(e) {}
+});
+
+/* =========================== Config =========================== */
 const CFG_KEY = 'dcc_admin_config';
+const loadConfig = () => { try { return JSON.parse(localStorage.getItem(CFG_KEY) || 'null'); } catch(e) { return null; } };
+const saveConfig = c => localStorage.setItem(CFG_KEY, JSON.stringify(c));
+let CFG = loadConfig();
 
-function loadConfig(){
-  try{ return JSON.parse(localStorage.getItem(CFG_KEY) || 'null'); }catch(e){ return null; }
+/* =========================== GitHub API =========================== */
+const bytesToB64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); };
+const textToB64 = t => bytesToB64(new TextEncoder().encode(t));
+const b64ToText = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\n/g, '')), c => c.charCodeAt(0)));
+const branch = () => CFG.branch || 'main';
+
+function gh(path, opts) {
+  opts = opts || {};
+  return fetch(`https://api.github.com/repos/${CFG.owner}/${CFG.repo}/${path}`, Object.assign({}, opts, {
+    cache: 'no-store',
+    headers: Object.assign({ 'Authorization': 'Bearer ' + CFG.token, 'Accept': 'application/vnd.github+json' }, opts.headers || {})
+  }));
 }
-function saveConfig(cfg){ localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); }
-function clearConfig(){ localStorage.removeItem(CFG_KEY); }
-
-function resetSetup(){
-  clearConfig();
-  document.getElementById('setupPanel').style.display = 'block';
-  document.getElementById('uploadPanel').style.display = 'none';
-  document.getElementById('recentPanel').style.display = 'none';
-  document.getElementById('scheduledPanel').style.display = 'none';
-}
-
-function showStatus(el, msg, kind){
-  el.textContent = msg;
-  el.className = 'status-line show ' + kind;
-}
-
-let selectedFile = null;
-
-function b64FromArrayBuffer(buf){
-  let binary = '';
-  const bytes = new Uint8Array(buf);
-  const chunk = 0x8000;
-  for(let i=0; i<bytes.length; i+=chunk){
-    binary += String.fromCharCode.apply(null, bytes.subarray(i, i+chunk));
+async function readManifest() {
+  const r = await gh('contents/manifest.json?ref=' + branch());
+  if (r.status === 404) return { entries: [], sha: null };
+  if (!r.ok) throw new Error('Could not read manifest.json (' + r.status + ')');
+  const d = await r.json();
+  let text = d.content ? b64ToText(d.content) : null;
+  if (text == null) {                                           // >1 MB: fetch raw body instead
+    const raw = await gh('contents/manifest.json?ref=' + branch(), { headers: { 'Accept': 'application/vnd.github.raw+json' } });
+    text = await raw.text();
   }
-  return btoa(binary);
+  let entries = []; try { entries = JSON.parse(text); } catch(e) {}
+  if (!Array.isArray(entries)) entries = [];
+  return { entries, sha: d.sha };
+}
+// read → change → write, retrying when another commit (e.g. the PDF converter) landed in between
+async function mutateManifest(fn, message) {
+  let lastErr;
+  for (let i = 0; i < 6; i++) {
+    const { entries, sha } = await readManifest();
+    const out = fn(entries) || entries;
+    const body = { message: message || 'Update manifest.json', content: textToB64(JSON.stringify(out, null, 2)), branch: branch() };
+    if (sha) body.sha = sha;
+    const r = await gh('contents/manifest.json', { method: 'PUT', body: JSON.stringify(body) });
+    if (r.ok) return out;
+    lastErr = r.status + ' ' + (await r.text()).slice(0, 160);
+    if (r.status !== 409 && r.status !== 422) break;
+    await sleep(500 * (i + 1));
+  }
+  throw new Error('Failed to update manifest.json: ' + lastErr);
+}
+async function putFile(path, b64, message) {
+  let lastErr;
+  for (let i = 0; i < 4; i++) {
+    const r = await gh('contents/' + path.split('/').map(encodeURIComponent).join('/'), { method: 'PUT', body: JSON.stringify({ message, content: b64, branch: branch() }) });
+    if (r.ok) return;
+    lastErr = r.status + ' ' + (await r.text()).slice(0, 160);
+    if (r.status !== 409) break;
+    await sleep(600 * (i + 1));
+  }
+  throw new Error('Upload failed: ' + lastErr);
+}
+async function deleteRepoFile(path) {
+  const url = 'contents/' + path.split('/').map(encodeURIComponent).join('/');
+  const g = await gh(url + '?ref=' + branch());
+  if (g.status === 404) return;
+  if (!g.ok) throw new Error('Could not look up ' + path + ' (' + g.status + ')');
+  const { sha } = await g.json();
+  const r = await gh(url, { method: 'DELETE', body: JSON.stringify({ message: 'Delete ' + path, sha, branch: branch() }) });
+  if (!r.ok && r.status !== 404) throw new Error('Could not delete ' + path + ' (' + r.status + ')');
 }
 
-async function ghRequest(cfg, path, opts){
-  const res = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${path}`, Object.assign({
-    headers: {
-      'Authorization': `Bearer ${cfg.token}`,
-      'Accept': 'application/vnd.github+json'
+/* =========================== Filename smart-detect =========================== */
+const ROMAN = { vi:'6', vii:'7', viii:'8', ix:'9', x:'10', xi:'11', xii:'12' };
+const BOARD_TOK = { ssc:'SSC', sb:'SSC', cbse:'CBSE', icse:'ICSE' };
+const SUBJECT_TOK = { maths:'Mathematics', math:'Mathematics', mathematics:'Mathematics', algebra:'Algebra', geometry:'Geometry',
+  science:'Science', physics:'Physics', chemistry:'Chemistry', biology:'Biology', english:'English', grammar:'Grammar',
+  hindi:'Hindi', marathi:'Marathi', sanskrit:'Sanskrit', sst:'SST', history:'History', geography:'Geography',
+  civics:'Civics', economics:'Economics', computer:'Computer', evs:'EVS' };
+function detectType(text, ext) {
+  const t = text.toLowerCase();
+  if (/ans(wer)? ?key|anskey/.test(t)) return 'Answer Key';
+  if (/worksheet|\bws\b/.test(t)) return 'Worksheet';
+  if (/\bppt\b|\bpptx?\b|presentation|slides/.test(t) || /^pptx?$/i.test(ext)) return 'PPT';
+  if (/\btest\b|quiz|paper|\bexam\b/.test(t)) return 'Test Paper';
+  if (/notes?\b/.test(t)) return 'Notes';
+  return '';
+}
+function detect(filename) {
+  const ext = (filename.match(/\.([^.]+)$/) || [])[1] || '';
+  const text = clean(stripExt(filename));
+  const toks = text.split(' ');
+  const out = {};
+  toks.forEach((raw, i) => {
+    const t = raw.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const prev = (toks[i-1] || '').toLowerCase();
+    let m;
+    if (!out.className) {
+      if ((m = t.match(/^(?:class|std|standard|grade)(\d{1,2})$/)) && +m[1] >= 5 && +m[1] <= 12) out.className = m[1];
+      else if ((m = t.match(/^(\d{1,2})(?:st|nd|rd|th)$/)) && +m[1] >= 5 && +m[1] <= 12) out.className = m[1];
+      else if (/^\d{1,2}$/.test(t) && +t >= 5 && +t <= 12 && (['class','std','standard','grade'].includes(prev) || i === 0)) out.className = t;
+      else if (ROMAN[t] && i <= 1) out.className = ROMAN[t];
     }
-  }, opts));
-  return res;
-}
-
-async function ensureManifest(cfg){
-  const res = await ghRequest(cfg, 'manifest.json', {});
-  if(res.status === 404){
-    return { entries: [], sha: null };
-  }
-  if(!res.ok) throw new Error('Could not read manifest.json (' + res.status + ')');
-  const data = await res.json();
-  const content = decodeURIComponent(escape(atob(data.content.replace(/\n/g,''))));
-  let entries = [];
-  try{ entries = JSON.parse(content); }catch(e){ entries = []; }
-  return { entries, sha: data.sha };
-}
-
-async function putManifest(cfg, entries, sha, message){
-  const jsonStr = JSON.stringify(entries, null, 2);
-  const b64 = btoa(unescape(encodeURIComponent(jsonStr)));
-  const body = {
-    message: message || 'Update manifest.json',
-    content: b64,
-    branch: cfg.branch || 'main'
-  };
-  if(sha) body.sha = sha;
-  const res = await ghRequest(cfg, 'manifest.json', { method: 'PUT', body: JSON.stringify(body) });
-  if(!res.ok){
-    const t = await res.text();
-    throw new Error('Failed to update manifest.json: ' + res.status + ' ' + t.slice(0,200));
-  }
-  return res.json();
-}
-
-async function uploadFile(cfg, file, meta, onStage){
-  onStage('Reading file…');
-  const buf = await file.arrayBuffer();
-  const b64 = b64FromArrayBuffer(buf);
-
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-  const stamp = Date.now();
-  const path = `files/${stamp}-${safeName}`;
-
-  onStage('Uploading file to repository…');
-  const putRes = await ghRequest(cfg, path, {
-    method: 'PUT',
-    body: JSON.stringify({
-      message: `Upload ${file.name}`,
-      content: b64,
-      branch: cfg.branch || 'main'
-    })
+    if (!out.board && BOARD_TOK[t]) out.board = BOARD_TOK[t];
+    if (!out.subject && SUBJECT_TOK[t]) out.subject = SUBJECT_TOK[t];
   });
-  if(!putRes.ok){
-    const t = await putRes.text();
-    throw new Error('Upload failed: ' + putRes.status + ' ' + t.slice(0,200));
-  }
-
-  onStage('Updating student index…');
-  const { entries, sha } = await ensureManifest(cfg);
-  const rawUrl = `https://raw.githubusercontent.com/${cfg.owner}/${cfg.repo}/${cfg.branch || 'main'}/${path}`;
-  const nowIso = new Date().toISOString();
-  entries.push({
-    id: String(stamp),
-    title: meta.title || file.name,
-    className: meta.className,
-    board: meta.board,
-    subject: meta.subject,
-    note: meta.note,
-    filename: file.name,
-    path,
-    rawUrl,
-    size: file.size,
-    uploadedAt: nowIso,
-    visibleFrom: meta.visibleFrom || nowIso
-  });
-  await putManifest(cfg, entries, sha);
-  onStage('Done');
+  const type = detectType(text, ext);
+  if (type) out.type = type;
+  return out;
 }
 
-// ---- Share Target: pick up a file handed off by the service worker ----
-async function checkForSharedFile(){
-  const params = new URLSearchParams(location.search);
-  if(params.get('shared') !== '1') return;
+/* =========================== Upload queue =========================== */
+let Q = [];                 // {uid, file, title, type, det}
+let uidN = 0;
+let uploading = false;
 
-  // clean the URL so a refresh doesn't re-trigger this
-  history.replaceState({}, '', 'admin.html');
-
-  if(!('caches' in window)) return;
-  try{
-    const cache = await caches.open('dcc-share-cache-v1');
-    const res = await cache.match('pending-share');
-    if(!res) return;
-    const blob = await res.blob();
-    const fileName = decodeURIComponent(res.headers.get('X-File-Name') || 'shared-file');
-    const shareTitle = decodeURIComponent(res.headers.get('X-Share-Title') || '');
-    await cache.delete('pending-share');
-
-    const file = new File([blob], fileName, { type: blob.type });
-    selectedFile = file;
-    document.getElementById('fileChosenName').textContent = '📎 ' + file.name;
-    document.getElementById('titleInput').value = shareTitle || file.name.replace(/\.[^.]+$/, '');
-    document.getElementById('uploadBtn').disabled = false;
-  }catch(e){
-    // no pending share, or cache API hiccup — ignore, form still works normally
+function addFiles(files) {
+  const list = Array.from(files || []);
+  if (!list.length) return;
+  for (const file of list) {
+    const det = detect(file.name);
+    Q.push({ uid: ++uidN, file, title: clean(stripExt(file.name)), type: det.type || '', det });
   }
+  // auto-fill the shared fields from the first file whose name carries the info
+  const first = Q.find(q => q.det.className || q.det.board || q.det.subject);
+  if (first) {
+    if (first.det.className) $('classInput').value = first.det.className;
+    if (first.det.board) $('boardInput').value = first.det.board;
+    if (first.det.subject) $('subjectInput').value = first.det.subject;
+  }
+  renderQueue();
 }
-
-// ---- form helpers ----
-function resetFileOnly(){
-  document.getElementById('fileInput').value = '';
-  selectedFile = null;
-  document.getElementById('fileChosenName').textContent = '';
-  document.getElementById('titleInput').value = '';
-  document.getElementById('uploadBtn').disabled = true;
+function mergeActive() {
+  return !$('mergeBox').hidden && $('mergeChk').checked;
 }
-
-function resetAllFields(){
-  resetFileOnly();
-  document.getElementById('classInput').value = '';
-  document.getElementById('boardInput').value = '';
-  document.getElementById('subjectInput').value = '';
-  document.getElementById('noteInput').value = '';
-  document.getElementById('publishNow').checked = true;
-  document.getElementById('scheduleInput').style.display = 'none';
-  document.getElementById('scheduleInput').value = '';
-}
-
-// ---- wire up setup panel ----
-document.getElementById('saveConfigBtn').addEventListener('click', () => {
-  const owner = document.getElementById('ghOwner').value.trim();
-  const repo = document.getElementById('ghRepo').value.trim();
-  const token = document.getElementById('ghToken').value.trim();
-  const statusEl = document.getElementById('configStatus');
-  if(!owner || !repo || !token){
-    showStatus(statusEl, 'Please fill in all three fields.', 'err');
-    return;
+function renderQueue() {
+  const imgs = Q.filter(q => isImage(q.file));
+  $('mergeBox').hidden = imgs.length === 0;
+  if (imgs.length) {
+    $('mergeLbl').textContent = imgs.length > 1 ? `Combine ${imgs.length} photos into one PDF` : 'Convert this photo to PDF';
+    if (!$('mergeTitle').value) $('mergeTitle').value = 'Photo Notes ' + new Date().toLocaleDateString('en-IN', { day:'numeric', month:'short' });
   }
-  saveConfig({ owner, repo, token, branch: 'main' });
-  showStatus(statusEl, 'Saved. You can upload now.', 'ok');
-  showMainPanels();
-  loadScheduled();
-});
-
-function showMainPanels(){
-  document.getElementById('setupPanel').style.display = 'none';
-  document.getElementById('uploadPanel').style.display = 'block';
-  document.getElementById('recentPanel').style.display = 'block';
-  document.getElementById('scheduledPanel').style.display = 'block';
-}
-
-// ---- wire up upload panel ----
-const dropZone = document.getElementById('dropZone');
-const fileInput = document.getElementById('fileInput');
-dropZone.addEventListener('click', () => fileInput.click());
-fileInput.addEventListener('change', () => {
-  if(fileInput.files[0]){
-    selectedFile = fileInput.files[0];
-    document.getElementById('fileChosenName').textContent = '📎 ' + selectedFile.name;
-    document.getElementById('titleInput').value = document.getElementById('titleInput').value || selectedFile.name.replace(/\.[^.]+$/, '');
-    document.getElementById('uploadBtn').disabled = false;
-  }
-});
-
-document.getElementById('publishNow').addEventListener('change', () => {
-  document.getElementById('scheduleInput').style.display = 'none';
-});
-document.getElementById('publishLater').addEventListener('change', () => {
-  document.getElementById('scheduleInput').style.display = 'block';
-});
-
-document.getElementById('clearAllBtn').addEventListener('click', resetAllFields);
-
-document.getElementById('uploadBtn').addEventListener('click', async () => {
-  const cfg = loadConfig();
-  if(!cfg || !selectedFile) return;
-
-  const btn = document.getElementById('uploadBtn');
-  const statusEl = document.getElementById('uploadStatus');
-  btn.disabled = true;
-
-  const later = document.getElementById('publishLater').checked;
-  let visibleFrom = null;
-  if(later){
-    const val = document.getElementById('scheduleInput').value;
-    if(!val){
-      showStatus(statusEl, 'Pick a date and time for the scheduled release, or switch to "Now."', 'err');
-      btn.disabled = false;
-      return;
-    }
-    visibleFrom = new Date(val).toISOString();
-  }
-
-  const meta = {
-    title: document.getElementById('titleInput').value.trim(),
-    className: document.getElementById('classInput').value.trim(),
-    board: document.getElementById('boardInput').value,
-    subject: document.getElementById('subjectInput').value.trim(),
-    note: document.getElementById('noteInput').value.trim(),
-    visibleFrom
-  };
-
-  try{
-    await uploadFile(cfg, selectedFile, meta, (stage) => showStatus(statusEl, stage, 'pending'));
-    showStatus(statusEl, later
-      ? `Uploaded "${meta.title}". It'll go live on ${new Date(visibleFrom).toLocaleString()}.`
-      : `Uploaded "${meta.title}". Visible on the student page in a few seconds.`, 'ok');
-
-    const recentPanel = document.getElementById('recentPanel');
-    const list = document.getElementById('recentList');
-    const item = document.createElement('div');
-    item.className = 'queue-item';
-    item.innerHTML = `<span class="name">${meta.title}</span><span class="stage">${later ? 'SCHEDULED' : 'UPLOADED'}</span>`;
-    list.prepend(item);
-
-    // Only the file/title reset — class, board, subject, note stay for reuse.
-    resetFileOnly();
-    if(later) loadScheduled();
-  }catch(e){
-    showStatus(statusEl, e.message, 'err');
-  }finally{
-    btn.disabled = false;
-  }
-});
-
-// ---- Scheduled items: view, edit time, cancel ----
-async function loadScheduled(){
-  const cfg = loadConfig();
-  if(!cfg) return;
-  const listEl = document.getElementById('scheduledList');
-  const emptyEl = document.getElementById('scheduledEmpty');
-  try{
-    const { entries } = await ensureManifest(cfg);
-    const now = new Date();
-    const pending = entries.filter(e => e.visibleFrom && new Date(e.visibleFrom) > now)
-      .sort((a,b) => new Date(a.visibleFrom) - new Date(b.visibleFrom));
-
-    if(pending.length === 0){
-      listEl.innerHTML = '';
-      emptyEl.style.display = 'block';
-      return;
-    }
-    emptyEl.style.display = 'none';
-    listEl.innerHTML = pending.map(e => `
-      <div class="queue-item" style="flex-direction:column; align-items:stretch; gap:0.4rem;">
-        <div style="display:flex; justify-content:space-between;">
-          <span class="name">${e.title}</span>
-          <span class="stage">${new Date(e.visibleFrom).toLocaleString()}</span>
+  $('mergeFields').hidden = !$('mergeChk').checked;
+  const merged = mergeActive();
+  $('queue').innerHTML = Q.map((q, i) => {
+    const asImg = merged && isImage(q.file);
+    return `<div class="qrow" data-u="${q.uid}">
+      <div class="grow">
+        ${asImg ? '' : `<input type="text" data-f="title" value="${esc(q.title)}" aria-label="Title">`}
+        <div class="row" style="gap:6px">
+          ${asImg ? '' : `<select data-f="type" style="flex:0 1 140px;padding:7px 10px"><option value="">Auto type</option>${TYPES.map(t => `<option ${q.type === t ? 'selected' : ''}>${t}</option>`).join('')}</select>`}
+          <span class="qname">${esc(q.file.name)} · ${fmtBytes(q.file.size)}${OFFICE.test(q.file.name) ? ' · will convert to PDF' : ''}${asImg ? ' · merged' : ''}</span>
         </div>
-        <div style="display:flex; gap:0.5rem;">
-          <input type="datetime-local" data-id="${e.id}" class="editTimeInput" style="flex:1; padding:0.4rem; font-size:0.8rem; border:1px solid var(--line); border-radius:var(--radius);">
-          <button type="button" class="btn-primary saveTimeBtn" data-id="${e.id}" style="width:auto; padding:0.4rem 0.7rem; font-size:0.78rem;">Save</button>
-          <button type="button" class="btn-primary cancelBtn" data-id="${e.id}" style="width:auto; padding:0.4rem 0.7rem; font-size:0.78rem; background:var(--red);">Cancel</button>
-        </div>
+        <div class="qstat st" data-s></div>
       </div>
-    `).join('');
+      <div class="qbtns">
+        <button type="button" data-a="up" ${i === 0 ? 'disabled' : ''} aria-label="Move up">↑</button>
+        <button type="button" data-a="down" ${i === Q.length - 1 ? 'disabled' : ''} aria-label="Move down">↓</button>
+        <button type="button" data-a="rm" aria-label="Remove">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+  $('uploadBtn').disabled = uploading || Q.length === 0;
+  $('uploadBtn').textContent = Q.length > 1 ? `Upload ${merged && imgs.length > 1 ? Q.length - imgs.length + 1 : Q.length} item${Q.length > 1 ? 's' : ''}` : 'Upload';
+}
+$('queue').addEventListener('input', e => {
+  const row = e.target.closest('.qrow'); if (!row) return;
+  const q = Q.find(x => x.uid == row.dataset.u); if (!q) return;
+  if (e.target.dataset.f === 'title') q.title = e.target.value;
+  if (e.target.dataset.f === 'type') q.type = e.target.value;
+});
+$('queue').addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const row = b.closest('.qrow'); const i = Q.findIndex(x => x.uid == row.dataset.u); if (i < 0) return;
+  if (b.dataset.a === 'rm') Q.splice(i, 1);
+  if (b.dataset.a === 'up' && i > 0) [Q[i-1], Q[i]] = [Q[i], Q[i-1]];
+  if (b.dataset.a === 'down' && i < Q.length - 1) [Q[i+1], Q[i]] = [Q[i], Q[i+1]];
+  renderQueue();
+});
+$('mergeChk').addEventListener('change', renderQueue);
 
-    listEl.querySelectorAll('.saveTimeBtn').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const id = btn.dataset.id;
-        const input = listEl.querySelector(`.editTimeInput[data-id="${id}"]`);
-        if(!input.value) return;
-        btn.disabled = true;
-        try{
-          const { entries, sha } = await ensureManifest(cfg);
-          const entry = entries.find(e => e.id === id);
-          if(entry) entry.visibleFrom = new Date(input.value).toISOString();
-          await putManifest(cfg, entries, sha, `Reschedule ${entry ? entry.title : id}`);
-          loadScheduled();
-        }catch(e){
-          alert('Could not update: ' + e.message);
-        }finally{
-          btn.disabled = false;
-        }
-      });
-    });
+// pick / drop / paste
+$('drop').addEventListener('click', () => $('fileInput').click());
+$('fileInput').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+const dp = $('dropPanel');
+['dragenter','dragover'].forEach(ev => dp.addEventListener(ev, e => { e.preventDefault(); $('drop').classList.add('drag'); }));
+['dragleave','drop'].forEach(ev => dp.addEventListener(ev, e => { e.preventDefault(); $('drop').classList.remove('drag'); }));
+dp.addEventListener('drop', e => addFiles(e.dataTransfer.files));
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => { if (!dp.contains(e.target)) e.preventDefault(); });
+window.addEventListener('paste', e => {
+  if ($('main').hidden || $('paneUp').hidden) return;
+  const files = Array.from((e.clipboardData && e.clipboardData.files) || []).map((f, i) =>
+    f.name && f.name !== 'image.png' ? f : new File([f], 'Pasted image ' + new Date().toISOString().slice(0,19).replace(/[T:]/g, '-') + '-' + i + '.png', { type: f.type }));
+  if (files.length) { e.preventDefault(); addFiles(files); }
+});
 
-    listEl.querySelectorAll('.cancelBtn').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const id = btn.dataset.id;
-        if(!confirm('Cancel this scheduled upload? The file stays in your repository but will be removed from the student page listing.')) return;
-        btn.disabled = true;
-        try{
-          const { entries, sha } = await ensureManifest(cfg);
-          const filtered = entries.filter(e => e.id !== id);
-          await putManifest(cfg, filtered, sha, `Cancel scheduled entry ${id}`);
-          loadScheduled();
-        }catch(e){
-          alert('Could not cancel: ' + e.message);
-        }finally{
-          btn.disabled = false;
-        }
-      });
-    });
-  }catch(e){
-    listEl.innerHTML = '';
-    emptyEl.textContent = 'Could not load scheduled items: ' + e.message;
-    emptyEl.style.display = 'block';
+// schedule radios
+$('whenNow').addEventListener('change', () => { $('scheduleInput').hidden = true; });
+$('whenLater').addEventListener('change', () => { $('scheduleInput').hidden = false; });
+
+// clear
+function clearQueue() { Q = []; $('mergeTitle').value = ''; renderQueue(); }
+$('clearAllBtn').addEventListener('click', () => {
+  clearQueue();
+  ['classInput','subjectInput','noteInput','scheduleInput'].forEach(id => $(id).value = '');
+  $('boardInput').value = ''; $('whenNow').checked = true; $('scheduleInput').hidden = true;
+  hide($('uploadStatus'));
+});
+
+/* =========================== Photos → one PDF (pdf-lib) =========================== */
+let pdfLibP = null;
+function loadPdfLib() {
+  if (window.PDFLib) return Promise.resolve();
+  if (pdfLibP) return pdfLibP;
+  pdfLibP = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';
+    s.onload = res; s.onerror = () => { pdfLibP = null; rej(new Error('Could not load pdf-lib (check connection).')); };
+    document.head.appendChild(s);
+  });
+  return pdfLibP;
+}
+async function imagesToPdf(files) {
+  await loadPdfLib();
+  const pdf = await PDFLib.PDFDocument.create();
+  for (const f of files) {
+    const bmp = await createImageBitmap(f);
+    const k = Math.min(1, 2200 / Math.max(bmp.width, bmp.height));
+    const w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(bmp, 0, 0, w, h);
+    if (bmp.close) bmp.close();
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.86));
+    const img = await pdf.embedJpg(new Uint8Array(await blob.arrayBuffer()));
+    const land = w > h, PW = land ? 841.89 : 595.28, PH = land ? 595.28 : 841.89, m = 18;
+    const s = Math.min((PW - 2*m) / img.width, (PH - 2*m) / img.height);
+    const page = pdf.addPage([PW, PH]);
+    page.drawImage(img, { x: (PW - img.width*s)/2, y: (PH - img.height*s)/2, width: img.width*s, height: img.height*s });
   }
+  return new Blob([await pdf.save()], { type: 'application/pdf' });
 }
 
-// ---- init ----
-(async function init(){
-  if('serviceWorker' in navigator){
-    try{ await navigator.serviceWorker.register('sw.js'); }catch(e){ /* ignore */ }
-  }
-  if(!window.matchMedia('(display-mode: standalone)').matches){
-    document.getElementById('installHint').style.display = 'block';
-  }
+/* =========================== Upload =========================== */
+const actItems = [];
+function addActivity(title, status, kind) {
+  $('actPanel').hidden = false;
+  const el = document.createElement('div'); el.className = 'arow';
+  el.innerHTML = `<div class="grow"><div class="mt">${esc(title)}</div><div class="st ${kind || ''}">${esc(status)}</div></div>`;
+  $('actList').prepend(el);
+  const a = { el, st: el.querySelector('.st') };
+  actItems.push(a); return a;
+}
+const setAct = (a, text, kind) => { a.st.textContent = text; a.st.className = 'st ' + (kind || ''); };
 
-  const cfg = loadConfig();
-  if(cfg){
-    document.getElementById('ghOwner').value = cfg.owner;
-    document.getElementById('ghRepo').value = cfg.repo;
-    document.getElementById('ghToken').value = cfg.token;
-    showMainPanels();
+const normName = s => clean(stripExt(String(s || ''))).toLowerCase();
+function buildJobs() {
+  const jobs = []; let mergedDone = false;
+  const merging = mergeActive();
+  const imgs = Q.filter(q => isImage(q.file));
+  for (const q of Q) {
+    if (merging && isImage(q.file)) {
+      if (!mergedDone) {
+        mergedDone = true;
+        const t = clean($('mergeTitle').value) || 'Photo Notes';
+        jobs.push({ kind: 'merge', items: imgs, title: t, type: $('mergeType').value || 'Notes', fileName: t + '.pdf', qids: imgs.map(i => i.uid) });
+      }
+    } else {
+      jobs.push({ kind: 'file', items: [q], file: q.file, title: clean(q.title) || clean(stripExt(q.file.name)), type: q.type || q.det.type || '', fileName: q.file.name, qids: [q.uid], det: q.det });
+    }
+  }
+  return jobs;
+}
+
+$('uploadBtn').addEventListener('click', async () => {
+  if (uploading || !Q.length) return;
+  const st = $('uploadStatus');
+  let visibleFrom = null;
+  if ($('whenLater').checked) {
+    if (!$('scheduleInput').value) { show(st, 'Pick a date and time, or switch to "Now".', 'err'); return; }
+    visibleFrom = new Date($('scheduleInput').value).toISOString();
+  }
+  uploading = true; $('uploadBtn').disabled = true;
+  try {
+    const jobs = buildJobs();
+
+    // duplicate warning
+    show(st, 'Checking for duplicates…', 'pending');
+    const { entries } = await readManifest();
+    const titles = new Set(entries.map(e => normName(e.title)));
+    const names = new Set(entries.flatMap(e => [normName(e.filename), normName(e.originalFileName)]).filter(Boolean));
+    const dups = jobs.filter(j => titles.has(normName(j.title)) || names.has(normName(j.fileName)));
+    let skip = new Set();
+    if (dups.length) {
+      const ok = confirm('These look like duplicates of files already on the site:\n\n• ' + dups.map(d => d.title).join('\n• ') +
+        '\n\nOK = upload them anyway\nCancel = skip the duplicates and upload the rest');
+      if (!ok) dups.forEach(d => skip.add(d));
+    }
+
+    const shared = {
+      className: $('classInput').value.trim(), board: $('boardInput').value,
+      subject: $('subjectInput').value.trim(), note: $('noteInput').value.trim(), visibleFrom
+    };
+    let done = 0, failed = 0;
+    for (const job of jobs) {
+      if (skip.has(job)) continue;
+      const act = addActivity(job.title, 'Preparing…', 'pending');
+      try {
+        await runJob(job, shared, act, (n, t) => show(st, `Uploading ${n} of ${t}…`, 'pending'), jobs.length - skip.size, ++done);
+        Q = Q.filter(q => !job.qids.includes(q.uid));
+      } catch (e) { failed++; done--; setAct(act, e.message, 'err'); }
+      renderQueue();
+    }
+    show(st, failed ? `${failed} upload(s) failed — they are still in the list so you can retry.` : (done ? `Uploaded ${done} item${done > 1 ? 's' : ''}.` : 'Nothing uploaded.'), failed ? 'err' : 'ok');
+    if (!Q.length) $('mergeTitle').value = '';
     loadScheduled();
-  }
+  } catch (e) { show(st, e.message, 'err'); }
+  finally { uploading = false; renderQueue(); }
+});
 
-  await checkForSharedFile();
+async function runJob(job, shared, act, progress, total, n) {
+  progress(n, total);
+  setAct(act, 'Reading file…', 'pending');
+  let file;
+  if (job.kind === 'merge') { setAct(act, 'Merging photos into one PDF…', 'pending'); file = new File([await imagesToPdf(job.items.map(i => i.file))], job.fileName, { type: 'application/pdf' }); }
+  else file = job.file;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const b64 = bytesToB64(bytes);
+  const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const stamp = Date.now();
+  const path = `files/${stamp}-${safe}`;
+  const office = OFFICE.test(file.name);
+
+  setAct(act, 'Uploading to GitHub…', 'pending');
+  await putFile(path, b64, 'Upload ' + file.name);
+
+  setAct(act, 'Updating student list…', 'pending');
+  const nowIso = new Date().toISOString();
+  const rawUrl = `https://raw.githubusercontent.com/${CFG.owner}/${CFG.repo}/${branch()}/${path}`;
+  const d = job.det || {};
+  const entry = {
+    id: String(stamp), title: job.title,
+    className: d.className || shared.className, board: d.board || shared.board, subject: d.subject || shared.subject,
+    type: job.type || (/\.pptx?$/i.test(file.name) ? 'PPT' : ''),
+    note: shared.note, filename: file.name, originalFileName: file.name, path, rawUrl, downloadUrl: rawUrl,
+    size: file.size, uploadedAt: nowIso, visibleFrom: shared.visibleFrom || nowIso
+  };
+  if (!entry.type) delete entry.type;
+  if (office) entry.pending = true;
+  await mutateManifest(es => { es.push(entry); return es; }, 'Add ' + job.title);
+
+  if (!office) { setAct(act, shared.visibleFrom ? 'Uploaded — goes live ' + fmtWhen(shared.visibleFrom) : 'Uploaded → Live!', 'ok'); return; }
+  setAct(act, 'Uploaded → Converting to PDF on GitHub…', 'pending');
+  pollConversion(act, entry.id);                 // runs in background, does not block the next file
+}
+
+async function pollConversion(act, id) {
+  const t0 = Date.now(); let runNote = '', runsOk = true;
+  while (Date.now() - t0 < 9 * 60 * 1000) {
+    await sleep(7000);
+    try {
+      const { entries } = await readManifest();
+      const e = entries.find(x => x.id === id);
+      if (!e) return setAct(act, 'Entry no longer exists.', 'err');
+      if (e.convertError) return setAct(act, 'Conversion failed: ' + e.convertError + ' — use Manage → "Publish as-is" or delete it.', 'err');
+      if (!e.pending && /\.pdf$/i.test(e.path)) {
+        const later = new Date(e.visibleFrom) > new Date();
+        return setAct(act, later ? 'PDF ready — goes live ' + fmtWhen(e.visibleFrom) : 'Uploaded → Converted → Live!', 'ok');
+      }
+      if (runsOk) {
+        const r = await gh('actions/runs?per_page=1&branch=' + branch());
+        if (r.ok) { const j = await r.json(); const run = (j.workflow_runs || [])[0]; if (run) runNote = ` (workflow: ${run.status === 'completed' ? run.conclusion : run.status.replace('_', ' ')})`; }
+        else runsOk = false;
+      }
+      setAct(act, 'Uploaded → Converting to PDF on GitHub…' + runNote, 'pending');
+    } catch (err) { /* transient — keep polling */ }
+  }
+  setAct(act, 'Still converting. Check the Manage tab in a few minutes (is the workflow file installed?).', 'pending');
+}
+
+/* =========================== Share target pick-up =========================== */
+async function checkShared() {
+  const p = new URLSearchParams(location.search);
+  if (p.get('shared') !== '1') return;
+  history.replaceState({}, '', 'admin.html');
+  if (!('caches' in window)) return;
+  try {
+    const cache = await caches.open('dcc-share-cache-v1');
+    let keys = [];
+    const idx = await cache.match('pending-share-index');
+    if (idx) keys = await idx.json();
+    else if (await cache.match('pending-share')) keys = ['pending-share'];       // older service worker
+    const files = [];
+    for (const k of keys) {
+      const res = await cache.match(k); if (!res) continue;
+      const blob = await res.blob();
+      const name = decodeURIComponent(res.headers.get('X-File-Name') || 'shared-file');
+      files.push(new File([blob], name, { type: blob.type }));
+      await cache.delete(k);
+    }
+    await cache.delete('pending-share-index');
+    if (files.length) addFiles(files);
+  } catch (e) { /* ignore */ }
+}
+
+/* =========================== Scheduled panel =========================== */
+async function loadScheduled() {
+  const list = $('schedList'), empty = $('schedEmpty');
+  try {
+    const { entries } = await readManifest();
+    const pending = entries.filter(e => e.visibleFrom && new Date(e.visibleFrom) > new Date()).sort((a, b) => new Date(a.visibleFrom) - new Date(b.visibleFrom));
+    empty.hidden = pending.length > 0; empty.textContent = 'Nothing scheduled right now.';
+    list.innerHTML = pending.map(e => `<div class="arow" style="flex-direction:column;align-items:stretch" data-id="${esc(e.id)}">
+      <div class="row" style="justify-content:space-between"><span class="mt">${esc(clean(e.title))}</span><span class="count">${esc(fmtWhen(e.visibleFrom))}</span></div>
+      <div class="row"><input type="datetime-local" class="sch-time" style="flex:1" value="${toLocalInput(e.visibleFrom)}">
+        <button class="btn sm" data-a="save" type="button">Save</button><button class="btn danger sm" data-a="cancel" type="button">Cancel</button></div></div>`).join('');
+  } catch (e) { list.innerHTML = ''; empty.hidden = false; empty.textContent = 'Could not load scheduled items: ' + e.message; }
+}
+$('schedList').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const row = b.closest('[data-id]'), id = row.dataset.id; b.disabled = true;
+  try {
+    if (b.dataset.a === 'save') {
+      const v = row.querySelector('.sch-time').value; if (!v) return;
+      await mutateManifest(es => { const x = es.find(y => y.id === id); if (x) x.visibleFrom = new Date(v).toISOString(); return es; }, 'Reschedule ' + id);
+    } else {
+      if (!confirm('Cancel this scheduled upload? It is removed from the list (the file stays in the repository).')) { b.disabled = false; return; }
+      await mutateManifest(es => es.filter(y => y.id !== id), 'Cancel scheduled ' + id);
+    }
+    loadScheduled(); if (loadedManage) loadManage();
+  } catch (err) { alert(err.message); b.disabled = false; }
+});
+
+/* =========================== Manage tab (lazy) =========================== */
+let MG = [], mgView = [], mgShown = 0, mgObs = null, loadedManage = false;
+const MG_BATCH = 20;
+const sel = new Set();
+
+async function loadManage() {
+  show($('mgStatus'), 'Loading files…', 'pending');
+  try {
+    const { entries } = await readManifest();
+    MG = entries.slice().sort((a, b) => new Date(b.visibleFrom || b.uploadedAt) - new Date(a.visibleFrom || a.uploadedAt));
+    loadedManage = true; hide($('mgStatus')); sel.clear(); renderManage();
+  } catch (e) { show($('mgStatus'), e.message, 'err'); }
+}
+function renderManage() {
+  const q = $('mgSearch').value.trim().toLowerCase();
+  mgView = MG.filter(e => !q || [e.title, e.subject, e.className, e.board, e.filename, e.note, e.type].join(' ').toLowerCase().includes(q));
+  $('mgList').innerHTML = ''; mgShown = 0;
+  if (mgObs) mgObs.disconnect();
+  $('mgAll').checked = false; updateSel();
+  if (!mgView.length) { $('mgList').innerHTML = '<p class="hint">No files.</p>'; return; }
+  mgObs = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) mgBatch(); }, { rootMargin: '400px' });
+  mgBatch();
+}
+function mgBatch() {
+  const end = Math.min(mgShown + MG_BATCH, mgView.length), now = new Date();
+  let html = '';
+  for (let i = mgShown; i < end; i++) {
+    const e = mgView[i];
+    const flags = [];
+    if (e.pending && !e.convertError) flags.push('<span class="pill warn">Converting…</span>');
+    if (e.convertError) flags.push('<span class="pill bad">Conversion failed</span>');
+    if (e.visibleFrom && new Date(e.visibleFrom) > now) flags.push('<span class="pill warn">Scheduled</span>');
+    if (!/\.pdf$/i.test(e.path || '') && !e.pending) flags.push('<span class="pill n">Not PDF</span>');
+    html += `<div class="mrow" data-id="${esc(e.id)}">
+      <input type="checkbox" class="mg-chk" ${sel.has(e.id) ? 'checked' : ''} aria-label="Select">
+      <div class="grow"><div class="mt">${esc(clean(e.title))}</div>
+        <div class="pills" style="margin-top:5px">${e.type ? `<span class="pill n">${esc(e.type)}</span>` : ''}${e.className ? `<span class="pill n">${/^\d+$/.test(e.className) ? 'Class ' : ''}${esc(e.className)}</span>` : ''}${e.board ? `<span class="pill n">${esc(e.board)}</span>` : ''}${e.subject ? `<span class="pill n">${esc(e.subject)}</span>` : ''}${flags.join('')}</div>
+        <div class="qname" style="margin-top:5px">${esc(clean(e.filename || ''))} · ${fmtBytes(e.size)} · live ${esc(fmtWhen(e.visibleFrom || e.uploadedAt))}</div>
+        <div class="mbtns"><button class="btn ghost sm" data-a="edit" type="button">Edit</button><button class="btn ghost sm" data-a="replace" type="button">Replace file</button>
+          ${(e.pending || e.convertError) ? '<button class="btn ghost sm" data-a="asis" type="button">Publish as-is</button>' : ''}<button class="btn danger sm" data-a="del" type="button">Delete</button></div>
+        <div class="st" data-st></div></div></div>`;
+  }
+  $('mgList').insertAdjacentHTML('beforeend', html);
+  mgShown = end;
+  $('mgCount').textContent = `${mgShown} of ${mgView.length}`;
+  mgObs.disconnect(); if (mgShown < mgView.length) mgObs.observe($('mgSentinel'));
+}
+function updateSel() { $('mgDelSel').disabled = sel.size === 0; $('mgDelSel').textContent = sel.size ? `Delete selected (${sel.size})` : 'Delete selected'; }
+$('mgSearch').addEventListener('input', () => { clearTimeout($('mgSearch')._t); $('mgSearch')._t = setTimeout(renderManage, 200); });
+$('mgReload').addEventListener('click', loadManage);
+$('mgAll').addEventListener('change', e => {
+  const on = e.target.checked;
+  document.querySelectorAll('#mgList .mrow').forEach(r => { const c = r.querySelector('.mg-chk'); c.checked = on; on ? sel.add(r.dataset.id) : sel.delete(r.dataset.id); });
+  updateSel();
+});
+$('mgList').addEventListener('change', e => {
+  if (!e.target.classList.contains('mg-chk')) return;
+  const id = e.target.closest('.mrow').dataset.id; e.target.checked ? sel.add(id) : sel.delete(id); updateSel();
+});
+
+async function deleteEntries(ids) {
+  const st = $('mgStatus');
+  const victims = MG.filter(e => ids.includes(e.id));
+  if (!victims.length) return;
+  show(st, `Removing ${victims.length} from the list…`, 'pending');
+  const paths = [...new Set(victims.map(v => v.path).filter(Boolean))];
+  const out = await mutateManifest(es => es.filter(e => !ids.includes(e.id)), `Delete ${victims.length} file(s)`);
+  const stillUsed = new Set(out.map(e => e.path));
+  let n = 0;
+  for (const p of paths.filter(p => !stillUsed.has(p))) {
+    show(st, `Deleting files ${++n} of ${paths.length}…`, 'pending');
+    try { await deleteRepoFile(p); } catch (e) { /* keep going */ }
+  }
+  show(st, `Deleted ${victims.length} file(s).`, 'ok');
+  victims.forEach(v => sel.delete(v.id));
+  await loadManage(); show(st, `Deleted ${victims.length} file(s).`, 'ok');
+}
+$('mgDelSel').addEventListener('click', async () => {
+  const ids = [...sel]; if (!ids.length) return;
+  if (!confirm(`Delete ${ids.length} file(s) permanently? This removes them from the website and from the repository.`)) return;
+  try { await deleteEntries(ids); } catch (e) { show($('mgStatus'), e.message, 'err'); }
+});
+
+// per-row buttons
+let replaceFor = null, editFor = null;
+$('mgList').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const row = b.closest('.mrow'), id = row.dataset.id, ent = MG.find(x => x.id === id); if (!ent) return;
+  const stEl = row.querySelector('[data-st]');
+  if (b.dataset.a === 'edit') openEdit(ent);
+  else if (b.dataset.a === 'replace') { replaceFor = { ent, stEl }; $('replaceInput').click(); }
+  else if (b.dataset.a === 'del') {
+    if (!confirm(`Delete "${clean(ent.title)}" permanently?`)) return;
+    try { await deleteEntries([id]); } catch (err) { show($('mgStatus'), err.message, 'err'); }
+  } else if (b.dataset.a === 'asis') {
+    try { await mutateManifest(es => { const x = es.find(y => y.id === id); if (x) { delete x.pending; delete x.convertError; } return es; }, 'Publish as-is ' + id); loadManage(); }
+    catch (err) { show($('mgStatus'), err.message, 'err'); }
+  }
+});
+
+// Replace file in place (same title/class/board/subject/publish date)
+$('replaceInput').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file || !replaceFor) return;
+  const { ent, stEl } = replaceFor; replaceFor = null;
+  if (!confirm(`Replace the file of "${clean(ent.title)}" with "${file.name}"?\nTitle, class, board, subject and publish date stay the same.`)) return;
+  const setS = (t, k) => { stEl.textContent = t; stEl.className = 'st ' + (k || ''); };
+  try {
+    setS('Uploading new file…', 'pending');
+    const b64 = bytesToB64(new Uint8Array(await file.arrayBuffer()));
+    const stamp = Date.now(), path = `files/${stamp}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+    await putFile(path, b64, 'Replace file for ' + ent.title);
+    const rawUrl = `https://raw.githubusercontent.com/${CFG.owner}/${CFG.repo}/${branch()}/${path}`;
+    const office = OFFICE.test(file.name);
+    const oldPath = ent.path;
+    setS('Updating list…', 'pending');
+    const out = await mutateManifest(es => {
+      const x = es.find(y => y.id === ent.id); if (!x) return es;
+      Object.assign(x, { path, rawUrl, downloadUrl: rawUrl, filename: file.name, originalFileName: file.name, size: file.size, updatedAt: new Date().toISOString() });
+      delete x.convertError; if (office) x.pending = true; else delete x.pending;
+      return es;
+    }, 'Replace file: ' + ent.title);
+    if (oldPath && oldPath !== path && !out.some(y => y.path === oldPath)) { try { await deleteRepoFile(oldPath); } catch (err) {} }
+    setS(office ? 'Replaced — converting to PDF on GitHub…' : 'Replaced ✓', office ? 'pending' : 'ok');
+    setTimeout(loadManage, 1800);
+  } catch (err) { setS(err.message, 'err'); }
+});
+
+// Edit metadata
+function openEdit(ent) {
+  editFor = ent;
+  $('eTitle').value = clean(ent.title); $('eClass').value = ent.className || ''; $('eBoard').value = ent.board || '';
+  $('eSubject').value = ent.subject || ''; $('eType').value = ent.type || ''; $('eNote').value = ent.note || '';
+  $('eWhen').value = toLocalInput(ent.visibleFrom || ent.uploadedAt); hide($('eStatus'));
+  $('editModal').hidden = false;
+}
+$('eCancel').addEventListener('click', () => { $('editModal').hidden = true; });
+$('eSave').addEventListener('click', async () => {
+  const ent = editFor; if (!ent) return;
+  const upd = {
+    title: $('eTitle').value.trim() || ent.title, className: $('eClass').value.trim(), board: $('eBoard').value,
+    subject: $('eSubject').value.trim(), type: $('eType').value, note: $('eNote').value.trim()
+  };
+  const when = $('eWhen').value ? new Date($('eWhen').value).toISOString() : null;
+  show($('eStatus'), 'Saving…', 'pending'); $('eSave').disabled = true;
+  try {
+    await mutateManifest(es => {
+      const x = es.find(y => y.id === ent.id); if (!x) return es;
+      Object.assign(x, upd); if (!upd.type) delete x.type; if (when) x.visibleFrom = when;
+      return es;
+    }, 'Edit ' + ent.title);
+    $('editModal').hidden = true; loadManage(); loadScheduled();
+  } catch (e) { show($('eStatus'), e.message, 'err'); }
+  finally { $('eSave').disabled = false; }
+});
+
+/* =========================== Tabs + setup + boot =========================== */
+function tab(which) {
+  const up = which === 'up';
+  $('paneUp').hidden = !up; $('paneMg').hidden = up;
+  $('tabUp').classList.toggle('active', up); $('tabMg').classList.toggle('active', !up);
+  if (!up && !loadedManage) loadManage();
+}
+$('tabUp').addEventListener('click', () => tab('up'));
+$('tabMg').addEventListener('click', () => tab('mg'));
+
+function showMain() { $('setupPanel').hidden = true; $('main').hidden = false; loadScheduled(); renderQueue(); }
+$('saveConfigBtn').addEventListener('click', () => {
+  const owner = $('ghOwner').value.trim(), repo = $('ghRepo').value.trim(), token = $('ghToken').value.trim();
+  if (!owner || !repo || !token) return show($('configStatus'), 'Please fill in all three fields.', 'err');
+  CFG = { owner, repo, token, branch: 'main' }; saveConfig(CFG); showMain();
+});
+$('resetSetup').addEventListener('click', () => {
+  localStorage.removeItem(CFG_KEY); CFG = null; loadedManage = false;
+  $('main').hidden = true; $('setupPanel').hidden = false;
+});
+
+(async function init() {
+  if ('serviceWorker' in navigator) { try { await navigator.serviceWorker.register('sw.js'); } catch(e) {} }
+  if (!matchMedia('(display-mode: standalone)').matches) $('installHint').hidden = false;
+  if (CFG) { $('ghOwner').value = CFG.owner; $('ghRepo').value = CFG.repo; $('ghToken').value = CFG.token; showMain(); }
+  await checkShared();
 })();
 </script>
 </body>
