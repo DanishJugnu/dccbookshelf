@@ -3,14 +3,14 @@
    2) Offline: manifest.json (stale-while-revalidate), app shell, recently opened PDFs, viewer libraries. */
 
 const SHARE_CACHE = 'dcc-share-cache-v1';      // must stay the same name: admin.html reads it
-const SHELL = 'dcc-shell-v2';
+const SHELL = 'dcc-shell-v3';
 const DATA  = 'dcc-data-v1';
 const PDFS  = 'dcc-pdf-v1';
 const LIBS  = 'dcc-libs-v1';
 const KEEP  = [SHARE_CACHE, SHELL, DATA, PDFS, LIBS];
 const MAX_PDFS = 40;
 
-const SHELL_FILES = ['./', 'index.html', 'admin.html', 'style.css', 'app.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const SHELL_FILES = ['./', 'index.html', 'admin.html', 'style.css', 'app.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'logo.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
