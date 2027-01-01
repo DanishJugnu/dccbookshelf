@@ -4527,5 +4527,23 @@
     "uploadedAt": "2027-01-01T08:33:52.888Z",
     "visibleFrom": "2027-01-01T08:33:52.888Z",
     "pending": true
+  },
+  {
+    "id": "1798792461326",
+    "title": "VIII CBSE Mind Your Math IV Answer Key",
+    "className": "8",
+    "board": "CBSE",
+    "subject": "Mathematics",
+    "type": "Answer Key",
+    "note": "Praneet",
+    "filename": "VIII_CBSE_Mind_Your_Math_IV_Answer_Key.docx",
+    "originalFileName": "VIII_CBSE_Mind_Your_Math_IV_Answer_Key.docx",
+    "path": "files/1798792461326-VIII_CBSE_Mind_Your_Math_IV_Answer_Key.docx",
+    "rawUrl": "https://raw.githubusercontent.com/DanishJugnu/dccbookshelf/main/files/1798792461326-VIII_CBSE_Mind_Your_Math_IV_Answer_Key.docx",
+    "downloadUrl": "https://raw.githubusercontent.com/DanishJugnu/dccbookshelf/main/files/1798792461326-VIII_CBSE_Mind_Your_Math_IV_Answer_Key.docx",
+    "size": 11704,
+    "uploadedAt": "2027-01-01T08:34:23.293Z",
+    "visibleFrom": "2027-01-01T08:34:23.293Z",
+    "pending": true
   }
 ]
