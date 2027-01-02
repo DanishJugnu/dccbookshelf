@@ -4577,5 +4577,19 @@
     "size": 50280,
     "uploadedAt": "2027-01-01T08:35:40.083Z",
     "visibleFrom": "2027-01-01T08:35:40.083Z"
+  },
+  {
+    "id": "1798883162139",
+    "title": "2 Jan",
+    "className": "Class Notes",
+    "board": "",
+    "subject": "CN",
+    "note": "CN",
+    "filename": "2 Jan.pdf",
+    "path": "files/1798883162139-2_Jan.pdf",
+    "rawUrl": "https://raw.githubusercontent.com/DanishJugnu/dccbookshelf/main/files/1798883162139-2_Jan.pdf",
+    "size": 763327,
+    "uploadedAt": "2027-01-02T09:46:04.525Z",
+    "visibleFrom": "2027-01-02T09:46:04.525Z"
   }
 ]
